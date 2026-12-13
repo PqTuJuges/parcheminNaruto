@@ -197,30 +197,36 @@ body.started #mute{display:grid;place-items:center}
 
 /* ================= VERROU ================= */
 #lock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;
-  background:radial-gradient(ellipse at 50% 42%,rgba(10,34,82,.74),rgba(2,7,22,.92));backdrop-filter:blur(5px);
+  /* pas de backdrop-filter : flouter toute la page à chaque image était la cause principale des saccades */
+  background:radial-gradient(ellipse at 50% 42%,rgba(10,34,82,.84),rgba(2,7,22,.95));
   opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s}
 #lock.show{opacity:1;visibility:visible}
+/* pendant le sceau, le décor derrière est figé (il est presque invisible de toute façon) */
+body.locking #bg,body.locking #scroll,body.locking #tilt::before,body.locking .tail,
+body.locking .seal,body.locking .brioche,body.locking #hint{animation-play-state:paused}
 .lock-box{--seal:min(70vw,48vh,400px);display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;color:#ecd9a8}
 .lock-box h2{display:block;max-width:min(88vw,520px);font-family:'Zen Antique','Shippori Mincho',serif;font-size:clamp(16px,3.3vw,22px);line-height:1.55;letter-spacing:.08em;color:#ecd9a8;margin:0}
 .lock-box h2::after{display:none}
 #lockMsg{min-height:1.6em;font-size:clamp(14px,2.6vw,16px);font-style:italic;opacity:.85}
 .seal-wrap{position:relative;width:var(--seal);height:var(--seal);margin:10px 0}
-.seal-wrap::before{content:"";position:absolute;inset:-26%;pointer-events:none;
-  background:radial-gradient(circle,rgba(255,214,130,calc(var(--p,.28)*.5)) 0%,rgba(255,150,70,calc(var(--p,.28)*.2)) 40%,transparent 68%)}
+/* halo : dégradé fixe, seule l'opacité varie (très peu coûteux, géré par la carte graphique) */
+.seal-wrap::before{content:"";position:absolute;inset:-26%;pointer-events:none;will-change:opacity;
+  background:radial-gradient(circle,rgba(255,214,130,.5) 0%,rgba(255,150,70,.2) 40%,transparent 68%);
+  opacity:var(--p,.28)}
 .seal-wrap::after{content:"";position:absolute;inset:-9%;border-radius:50%;pointer-events:none;
   background:repeating-conic-gradient(rgba(217,178,90,.7) 0 .7deg,transparent .7deg 7.5deg);
   -webkit-mask:radial-gradient(circle closest-side,transparent 94%,#000 95% 97.5%,transparent 98%);
   mask:radial-gradient(circle closest-side,transparent 94%,#000 95% 97.5%,transparent 98%);
-  animation:spin 60s linear infinite}
+  animation:spin 60s linear infinite;will-change:transform}
 @keyframes spin{to{transform:rotate(360deg)}}
 .seal-wrap #guide,.seal-wrap canvas{position:absolute;inset:0;width:100%;height:100%}
-#ink{touch-action:none;cursor:crosshair}
-#guide{pointer-events:none;background:#ecd9a8;opacity:var(--p,.28);
+#ink{touch-action:none;cursor:crosshair;filter:drop-shadow(0 0 5px #ff9a3c)}
+#guide{pointer-events:none;background:#ecd9a8;opacity:var(--p,.28);will-change:opacity;
   -webkit-mask:var(--stamp) center/contain no-repeat;mask:var(--stamp) center/contain no-repeat;transition:background .4s,opacity .2s}
 #lock.solved #guide{background:#ffd27a;opacity:1}
-#lock.solved .seal-wrap{filter:drop-shadow(0 0 16px #ff9a3c)}
+#lock.solved:not(.phase2) .seal-wrap{filter:drop-shadow(0 0 16px #ff9a3c)}
 .bar{width:var(--seal);height:5px;border-radius:3px;background:rgba(236,217,168,.18);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c0372b,#ffc766);transition:width .15s}
+.bar i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#c0372b,#ffc766);transition:transform .15s}
 .lock-actions{display:flex;gap:12px}
 .lock-actions button{background:none;border:1px solid rgba(236,217,168,.6);color:#ecd9a8;font:inherit;padding:8px 20px;border-radius:2px;cursor:pointer;letter-spacing:.1em}
 .lock-actions button:hover,.lock-actions button:focus-visible{background:#ecd9a8;color:#1a1208;outline:none}
@@ -231,16 +237,18 @@ body.started #mute{display:grid;place-items:center}
 #lock{touch-action:none}
 #chakra{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .lock-box{position:relative;z-index:1}
-.seal-wrap #guide2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:#a6efff;opacity:var(--c,0);
+/* sceau bleu + sa lueur : l'ombre est calculée une seule fois sur #glow, puis seule l'opacité change */
+.seal-wrap #glow{position:absolute;inset:0;pointer-events:none;opacity:var(--c,0);will-change:opacity;
+  filter:drop-shadow(0 0 22px rgba(120,220,255,.95))}
+.seal-wrap #guide2{position:absolute;inset:0;width:100%;height:100%;background:#a6efff;
   -webkit-mask:var(--stamp) center/contain no-repeat;mask:var(--stamp) center/contain no-repeat}
 #lock.phase2 #ink{opacity:0;transition:opacity .6s}
 #lock.phase2 #guide{background:#ffd27a;opacity:1}
-#lock.phase2 .seal-wrap{filter:drop-shadow(0 0 calc(8px + var(--c,0) * 40px) rgba(120,220,255,calc(.25 + var(--c,0) * .7)))}
-#lock.phase2 .seal-wrap::before{background:radial-gradient(circle,rgba(150,230,255,calc(.15 + var(--c,0) * .6)) 0%,rgba(60,140,255,calc(.08 + var(--c,0) * .25)) 40%,transparent 68%)}
+#lock.phase2 .seal-wrap::before{background:radial-gradient(circle,rgba(150,230,255,.75) 0%,rgba(60,140,255,.33) 40%,transparent 68%);
+  opacity:calc(.2 + var(--c,0) * .8)}
 #lock.phase2 .seal-wrap::after{background:repeating-conic-gradient(rgba(150,230,255,.85) 0 .7deg,transparent .7deg 7.5deg);animation-duration:9s}
-#lock.phase2 .bar i{background:linear-gradient(90deg,#2f7fd0,#b5f4ff);transition:width .08s}
-#lock.phase2.solved .seal-wrap{filter:drop-shadow(0 0 54px rgba(160,236,255,1))}
-#lock.phase2.solved #guide2{opacity:1}
+#lock.phase2 .bar i{background:linear-gradient(90deg,#2f7fd0,#b5f4ff);transition:transform .08s}
+#lock.phase2.solved #glow{opacity:1;filter:drop-shadow(0 0 40px rgba(160,236,255,1))}
 
 /* --- brioche (remplace le kanji) --- */
 .hero{width:auto;height:auto;margin:0 auto 6px;display:block}

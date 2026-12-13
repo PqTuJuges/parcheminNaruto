@@ -118,24 +118,30 @@
     pts = SEAL_PTS.map(([x, y]) => ({ x, y }));
     guideLen = pts.length * SEAL_SP;
   }
+  let inkRect = null, coveredCount = 0, barK = -1;
   function sizeCanvas(){
-    const r = ink.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    ink.width = ink.height = Math.round(r.width * dpr);
+    inkRect = ink.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    ink.width = ink.height = Math.round(inkRect.width * dpr);
     ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // la lueur orange est faite en CSS (filter sur le canvas, calculé par la carte graphique) :
+    // shadowBlur du canvas était recalculé à chaque segment et coûtait très cher
     ictx.lineCap = 'round'; ictx.lineJoin = 'round'; ictx.lineWidth = 7;
-    ictx.strokeStyle = '#ffe29a'; ictx.shadowColor = '#ff9a3c'; ictx.shadowBlur = 14;
+    ictx.strokeStyle = '#ffe29a';
   }
-  function coverage(){ return covered.filter(Boolean).length / (pts.length || 1); }
+  function coverage(){ return coveredCount / (pts.length || 1); }
+  function setBar(k){ barFill.style.transform = 'scaleX(' + k.toFixed(3) + ')'; }
   function updateBar(){
-    const k = Math.min(1, coverage() / NEED);
-    barFill.style.width = (k * 100) + '%';
-    guide.parentElement.style.setProperty('--p', (.28 + .72 * k).toFixed(3));
+    const k = Math.round(Math.min(1, coverage() / NEED) * 200) / 200;
+    if (k === barK) return;            // rien n'a changé : on ne touche pas au style
+    barK = k; setBar(k);
+    wrap.style.setProperty('--p', (.28 + .72 * k).toFixed(3));
   }
+  function setMsg(m){ if (lockMsg.textContent !== m) lockMsg.textContent = m; }
   function resetInk(msg){
-    const r = ink.getBoundingClientRect();
-    ictx.clearRect(0, 0, r.width, r.height);
-    covered = pts.map(() => false); drawn = near = len = 0; last = null; solved = false;
+    ictx.clearRect(0, 0, ink.width, ink.height);
+    covered = pts.map(() => false); coveredCount = 0; barK = -1;
+    drawn = near = len = 0; last = null; solved = false;
     lock.classList.remove('solved', 'phase2');
     phase = 1; charge = 0; finished = false; lastMove = null;
     wrap.style.setProperty('--c', 0); lockTitle.textContent = 'Kokôro a déposé un sceau de verrouillage sur le parchemin.';
@@ -146,23 +152,26 @@
     if (lock.classList.contains('show') || scroll.classList.contains('open') || scroll.classList.contains('breaking')) return;
     startMusic();                       // clic = geste autorisé => la musique démarre ici
     lock.classList.add('show');
+    document.body.classList.add('locking');   // met en pause le décor caché derrière le sceau
     sizeCanvas(); buildWaypoints(); resetInk();
+    startChakraLoop();
   }
-  function hideLock(){ lock.classList.remove('show'); drawing = false; }
+  function hideLock(){ lock.classList.remove('show'); document.body.classList.remove('locking'); drawing = false; }
 
   function toPt(e){
-    const r = ink.getBoundingClientRect();
+    const r = inkRect;                  // position mise en cache : pas de recalcul de mise en page à chaque mouvement
     const cx = e.clientX - r.left, cy = e.clientY - r.top;
     return { cx, cy, x: cx / r.width * 200, y: cy / r.height * 200 };
   }
+  const TOL2 = TOL * TOL, NEAR2 = (TOL * 1.1) ** 2;
   function sample(p){
     let min = 1e9;
     for (let i = 0; i < pts.length; i++){
-      const d = Math.hypot(pts[i].x - p.x, pts[i].y - p.y);
+      const dx = pts[i].x - p.x, dy = pts[i].y - p.y, d = dx * dx + dy * dy;   // distance au carré : pas de racine
       if (d < min) min = d;
-      if (d < TOL) covered[i] = true;
+      if (d < TOL2 && !covered[i]){ covered[i] = true; coveredCount++; }
     }
-    drawn++; if (min < TOL * 1.1) near++;
+    drawn++; if (min < NEAR2) near++;
   }
   function addSeg(a, b){
     const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(d / 4)); len += d;
@@ -171,17 +180,26 @@
   ink.addEventListener('pointerdown', e => {
     if (solved) return;
     ink.setPointerCapture(e.pointerId);
+    inkRect = ink.getBoundingClientRect();
     drawing = true; last = toPt(e); sample(last);
     ictx.beginPath(); ictx.moveTo(last.cx, last.cy); ictx.lineTo(last.cx + .01, last.cy); ictx.stroke();
   });
   ink.addEventListener('pointermove', e => {
     if (!drawing) return;
-    const p = toPt(e);
-    ictx.beginPath(); ictx.moveTo(last.cx, last.cy); ictx.lineTo(p.cx, p.cy); ictx.stroke();
-    addSeg(last, p); last = p; updateBar();
+    // tous les points reçus depuis la dernière image, tracés en un seul chemin
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    const list = evs.length ? evs : [e];
+    ictx.beginPath(); ictx.moveTo(last.cx, last.cy);
+    for (const ev of list){
+      const p = toPt(ev);
+      ictx.lineTo(p.cx, p.cy);
+      addSeg(last, p); last = p;
+    }
+    ictx.stroke();
+    updateBar();
     if (len > guideLen * MAXLEN){ drawing = false; return fail('Trop de traits : le sceau doit être tracé une seule fois, proprement.'); }
     const c = Math.round(coverage() * 100);
-    lockMsg.textContent = c < 30 ? 'Continue…' : c < 70 ? 'Le sceau prend forme…' : 'Presque…';
+    setMsg(c < 30 ? 'Continue…' : c < 70 ? 'Le sceau prend forme…' : 'Presque…');
   });
   function endStroke(){
     if (!drawing) return;
@@ -223,19 +241,39 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && lock.classList.contains('show')) hideLock(); });
   addEventListener('resize', () => {
     if (lock.classList.contains('show') && !solved){ sizeCanvas(); resetInk(); }
-    sizeChakra(); cacheCenter();
+    if (lock.classList.contains('show')){ sizeChakra(); cacheCenter(); }
   });
+
+  /* Petites images de lueur dessinées une seule fois, puis simplement recopiées :
+     bien plus rapide que de recréer un dégradé pour chaque particule à chaque image */
+  function makeSprite(r, stops){
+    const c = document.createElement('canvas'); c.width = c.height = r * 2;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(r, r, 0, r, r, r);
+    stops.forEach(([o, col]) => gr.addColorStop(o, col));
+    g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2);
+    return c;
+  }
+  const SPR_CHAKRA = makeSprite(16, [[0, 'rgba(215,250,255,1)'], [.4, 'rgba(110,200,255,.6)'], [1, 'rgba(60,130,255,0)']]);
+  const SPR_MOUSE  = makeSprite(46, [[0, 'rgba(190,240,255,.7)'], [1, 'rgba(80,160,255,0)']]);
+  const SPR_FLY    = makeSprite(16, [[0, 'rgba(200,228,255,1)'], [1, 'rgba(120,170,255,0)']]);
+  const SPR_SPARK  = makeSprite(16, [[0, 'rgba(255,226,150,1)'], [1, 'rgba(255,140,50,0)']]);
 
   /* ======================= CHAKRA : bouger la souris pour nourrir le sceau ======================= */
   const CHARGE_PER_PX = 1 / 6000;   // distance à parcourir (≈ 6000 px de mouvement)
   const DECAY = .08;                // perte par seconde quand on s'arrête
+  const MAX_PARTS = 350;            // limite de particules à l'écran
   const rnd = (a, b) => a + Math.random() * (b - a);
   const chv = document.getElementById('chakra'), chx = chv.getContext('2d');
-  let chParts = [], mouse = { x: -100, y: -100, a: 0 }, chT = performance.now(), lastMsg = '';
+  let chParts = [], mouse = { x: -100, y: -100, a: 0 }, chT = 0, lastMsg = '', chRunning = false, shownC = -1;
   function sizeChakra(){ chv.width = innerWidth; chv.height = innerHeight; }
   function cacheCenter(){ const r = guide.getBoundingClientRect(); center = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }
-  function setCharge(c){ wrap.style.setProperty('--c', c.toFixed(3)); if (phase === 2) barFill.style.width = (c * 100) + '%'; }
-  sizeChakra();
+  function setCharge(c){
+    c = Math.round(c * 400) / 400;
+    if (c === shownC) return;         // même valeur : on évite de relancer le rendu CSS
+    shownC = c;
+    wrap.style.setProperty('--c', c.toFixed(4));
+    if (phase === 2) setBar(c);
+  }
 
   addEventListener('pointermove', e => {
     if (phase !== 2 || finished || !lock.classList.contains('show')) return;
@@ -245,7 +283,7 @@
       if (d > 0){
         charge = Math.min(1, charge + d * CHARGE_PER_PX);
         lastMoveT = performance.now(); mouse.a = 1;
-        const n = Math.min(4, 1 + ((d / 14) | 0));
+        const n = Math.min(4, 1 + ((d / 14) | 0), MAX_PARTS - chParts.length);
         for (let i = 0; i < n; i++) chParts.push({
           x: e.clientX + rnd(-6, 6), y: e.clientY + rnd(-6, 6), vx: rnd(-1, 1), vy: rnd(-1, 1),
           life: 1, sw: rnd(.6, 1.4) * (Math.random() < .5 ? -1 : 1)
@@ -256,9 +294,21 @@
     lastMove = { x: e.clientX, y: e.clientY };
   });
 
-  (function chLoop(now){
+  // la boucle ne tourne que pendant que le sceau est affiché
+  function startChakraLoop(){
+    if (chRunning) return;
+    chRunning = true; chT = performance.now(); shownC = -1;
+    sizeChakra();
+    requestAnimationFrame(chLoop);
+  }
+  function chLoop(now){
     const dt = Math.min(.05, (now - chT) / 1000); chT = now;
-    if (lock.classList.contains('show')){
+    if (!lock.classList.contains('show')){
+      chx.clearRect(0, 0, chv.width, chv.height);
+      chParts = []; chRunning = false;
+      return;
+    }
+    {
       chx.clearRect(0, 0, chv.width, chv.height);
       if (phase === 2 && !finished){
         const idle = now - lastMoveT > 350;
@@ -280,21 +330,21 @@
           p.x += p.vx; p.y += p.vy; p.life -= .007;
           if (d < center.r * .55) p.life -= .05;
         }
-        if (p.life <= 0){ chParts.splice(i, 1); continue; }
-        const r = p.out ? 6 : 8, g = chx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-        g.addColorStop(0, `rgba(215,250,255,${p.life})`); g.addColorStop(.4, `rgba(110,200,255,${p.life * .6})`); g.addColorStop(1, 'rgba(60,130,255,0)');
-        chx.fillStyle = g; chx.beginPath(); chx.arc(p.x, p.y, r, 0, 6.283); chx.fill();
+        if (p.life <= 0){ chParts[i] = chParts[chParts.length - 1]; chParts.pop(); continue; }
+        const r = p.out ? 6 : 8;
+        chx.globalAlpha = p.life;
+        chx.drawImage(SPR_CHAKRA, p.x - r, p.y - r, r * 2, r * 2);
       }
       if (mouse.a > .02 && phase === 2){
-        const g = chx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 46);
-        g.addColorStop(0, `rgba(190,240,255,${mouse.a * .7})`); g.addColorStop(1, 'rgba(80,160,255,0)');
-        chx.fillStyle = g; chx.beginPath(); chx.arc(mouse.x, mouse.y, 46, 0, 6.283); chx.fill();
+        chx.globalAlpha = mouse.a;
+        chx.drawImage(SPR_MOUSE, mouse.x - 46, mouse.y - 46);
         mouse.a *= Math.pow(.02, dt);
       }
+      chx.globalAlpha = 1;
       chx.globalCompositeOperation = 'source-over';
     }
     requestAnimationFrame(chLoop);
-  })(performance.now());
+  }
 
   /* ======================= AMBIANCE : étoiles, feuilles, lucioles, étincelles ======================= */
   const cv = document.getElementById('fx'), cx = cv.getContext('2d');
@@ -326,14 +376,25 @@
   };
 
   // légère inclinaison 3D + parallaxe selon la souris
+  // (une seule mise à jour par image, et aucune pendant le sceau : le décor est caché derrière)
   const root = document.documentElement;
+  let tiltX = 0, tiltY = 0, tiltQueued = false;
   addEventListener('pointermove', e => {
-    root.style.setProperty('--mx', (e.clientX / innerWidth * 2 - 1).toFixed(3));
-    root.style.setProperty('--my', (e.clientY / innerHeight * 2 - 1).toFixed(3));
+    if (document.body.classList.contains('locking')) return;
+    tiltX = e.clientX; tiltY = e.clientY;
+    if (tiltQueued) return;
+    tiltQueued = true;
+    requestAnimationFrame(() => {
+      tiltQueued = false;
+      root.style.setProperty('--mx', (tiltX / innerWidth * 2 - 1).toFixed(3));
+      root.style.setProperty('--my', (tiltY / innerHeight * 2 - 1).toFixed(3));
+    });
   });
 
-  let t = 0;
+  let t = 0, sparksDirty = false;
   (function loop(){
+    requestAnimationFrame(loop);
+    if (document.body.classList.contains('locking')) return;   // décor en pause pendant le sceau
     t += .016;
     cx.clearRect(0, 0, W, H);
     for (const s of stars){
@@ -353,27 +414,27 @@
     for (const f of flies){
       f.x += Math.sin(t * f.sp + f.ph) * .5; f.y += Math.cos(t * f.sp * 1.3 + f.ph) * .35;
       if (f.x < -20) f.x = W + 20; if (f.x > W + 20) f.x = -20; if (f.y < H * .4) f.y = H; if (f.y > H + 10) f.y = H * .45;
-      const a = .35 + .65 * Math.max(0, Math.sin(t * 2 + f.ph));
-      const g = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 9);
-      g.addColorStop(0, `rgba(200,228,255,${a})`); g.addColorStop(1, 'rgba(120,170,255,0)');
-      cx.fillStyle = g; cx.beginPath(); cx.arc(f.x, f.y, 9, 0, 6.283); cx.fill();
+      cx.globalAlpha = .35 + .65 * Math.max(0, Math.sin(t * 2 + f.ph));
+      cx.drawImage(SPR_FLY, f.x - 9, f.y - 9, 18, 18);
     }
+    cx.globalAlpha = 1;
     cx.globalCompositeOperation = 'source-over';
 
-    sx.clearRect(0, 0, W, H);
+    if (sparksDirty) sx.clearRect(0, 0, W, H);   // on n'efface que s'il y avait quelque chose
+    sparksDirty = sparks.length > 0;
     if (sparks.length){
       sx.globalCompositeOperation = 'lighter';
       for (let i = sparks.length - 1; i >= 0; i--){
         const p = sparks[i];
         p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy = p.vy * .97 + .07; p.life -= p.dec;
-        if (p.life <= 0){ sparks.splice(i, 1); continue; }
-        const g = sx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
-        g.addColorStop(0, `rgba(255,226,150,${p.life})`); g.addColorStop(1, 'rgba(255,140,50,0)');
-        sx.fillStyle = g; sx.beginPath(); sx.arc(p.x, p.y, p.r * 4, 0, 6.283); sx.fill();
+        if (p.life <= 0){ sparks[i] = sparks[sparks.length - 1]; sparks.pop(); continue; }
+        const r = p.r * 4;
+        sx.globalAlpha = p.life;
+        sx.drawImage(SPR_SPARK, p.x - r, p.y - r, r * 2, r * 2);
       }
+      sx.globalAlpha = 1;
       sx.globalCompositeOperation = 'source-over';
     }
-    requestAnimationFrame(loop);
   })();
 })();
 
