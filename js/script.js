@@ -34,7 +34,7 @@
   function startRain(){
     if (sound.rainStopped) return;
     if (!sound.rain){
-      sound.rain = new Audio('audio/pluie.m4a');
+      sound.rain = new Audio('audio/pluie.mp3');
       sound.rain.loop = true; sound.rain.volume = .6; sound.rain.muted = sound.muted;
     }
     sound.rain.play().then(() => {
