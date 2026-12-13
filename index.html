@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Parchemin Secret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Yuji+Boku&family=Zen+Antique&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/sceau.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="rough" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="brush" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="3" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/></filter>
+</defs></svg>
+
+<div id="scene" aria-hidden="true">
+  <div id="moon"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div>
+  <svg class="mtn m1" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2d62"/><stop offset="1" stop-color="#2a1745"/></linearGradient></defs><path d="M0 400 V250 L120 210 L230 240 L360 170 L470 225 L600 150 L720 215 L860 120 L980 200 L1100 160 L1240 230 L1380 180 L1500 220 L1600 190 V400Z" fill="url(#g1)"/></svg><svg class="mtn m2" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d1a4a"/><stop offset="1" stop-color="#160c2b"/></linearGradient></defs><path d="M0 400 V300 L150 252 L280 290 L420 232 L560 285 L700 240 L850 300 L1000 246 L1150 296 L1300 252 L1450 290 L1600 262 V400Z" fill="url(#g2)"/><g transform="translate(1000 250) scale(1.15)" fill="#1a0f33"><rect x="-13" y="-22" width="27" height="22"/><path d="M-40 -20 Q-21 -22 -14 -33 H14 Q21 -22 40 -20 Z"/><rect x="-11" y="-52" width="23" height="22"/><path d="M-35 -50 Q-18 -52 -12 -63 H12 Q18 -52 35 -50 Z"/><rect x="-9" y="-82" width="19" height="22"/><path d="M-30 -80 Q-15 -82 -10 -93 H10 Q15 -82 30 -80 Z"/><rect x="-7" y="-112" width="15" height="22"/><path d="M-25 -110 Q-12 -112 -8 -123 H8 Q12 -112 25 -110 Z"/><rect x="-1.5" y="-149" width="3" height="26"/><circle cx="0" cy="-150" r="3"/></g></svg><svg class="mtn m3" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice"><path d="M0 400 V345 L80 330 L160 350 L260 325 L380 352 L520 335 L640 355 L780 330 L920 350 L1060 326 L1200 352 L1340 332 L1480 352 L1600 338 V400Z" fill="#0b0716"/><path d="M60 308 l12.4 20.1 h-24.8 z M60 322 l14.9 22.6 h-29.8 z" fill="#0b0716"/><rect x="58.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M110 311 l11.3 18.3 h-22.6 z M110 324 l13.6 20.6 h-27.2 z" fill="#0b0716"/><rect x="108.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M150 304 l13.7 22.2 h-27.5 z M150 319 l16.5 25.0 h-33.0 z" fill="#0b0716"/><rect x="148.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M230 310 l11.7 19.0 h-23.5 z M230 323 l14.1 21.4 h-28.2 z" fill="#0b0716"/><rect x="228.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M300 312 l11.0 17.8 h-22.0 z M300 324 l13.2 20.1 h-26.4 z" fill="#0b0716"/><rect x="298.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M340 304 l13.8 22.3 h-27.6 z M340 319 l16.5 25.1 h-33.1 z" fill="#0b0716"/><rect x="338.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M560 291 l18.0 29.2 h-36.0 z M560 312 l21.6 32.9 h-43.3 z" fill="#0b0716"/><rect x="558.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M610 294 l17.1 27.6 h-34.1 z M610 313 l20.5 31.1 h-40.9 z" fill="#0b0716"/><rect x="608.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M880 295 l16.8 27.1 h-33.5 z M880 314 l20.1 30.6 h-40.2 z" fill="#0b0716"/><rect x="878.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M940 308 l12.3 19.9 h-24.6 z M940 322 l14.8 22.4 h-29.5 z" fill="#0b0716"/><rect x="938.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M1010 301 l14.9 24.1 h-29.8 z M1010 317 l17.9 27.1 h-35.7 z" fill="#0b0716"/><rect x="1008.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M1260 307 l12.7 20.6 h-25.5 z M1260 321 l15.3 23.2 h-30.6 z" fill="#0b0716"/><rect x="1258.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M1320 310 l11.9 19.2 h-23.8 z M1320 323 l14.3 21.7 h-28.5 z" fill="#0b0716"/><rect x="1318.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M1400 311 l11.3 18.4 h-22.7 z M1400 324 l13.6 20.7 h-27.2 z" fill="#0b0716"/><rect x="1398.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M1470 309 l12.2 19.8 h-24.5 z M1470 322 l14.7 22.3 h-29.4 z" fill="#0b0716"/><rect x="1468.5" y="342.0" width="3" height="8" fill="#0b0716"/><path d="M1540 291 l18.1 29.3 h-36.2 z M1540 311 l21.7 33.0 h-43.4 z" fill="#0b0716"/><rect x="1538.5" y="342.0" width="3" height="8" fill="#0b0716"/></svg>
+  <div class="fog f1"></div><div class="fog f2"></div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<button id="mute" aria-label="Couper ou remettre la musique" title="Musique">♪</button>
+
+<main id="stage">
+ <div id="tilt">
+  <div id="scroll">
+    <div class="roller top"></div>
+
+    <div id="paper">
+      <div class="paper-bg"></div>
+      <div class="frame"></div>
+      <div class="side l" aria-hidden="true">忍術秘伝書　封印解除</div>
+      <div class="side r" aria-hidden="true">月夜之巻　鎖</div>
+      <div class="paper-inner">
+        <header class="title">
+          <div class="hero rv" style="--i:0">
+            <svg class="enso" viewBox="0 0 100 100" aria-hidden="true"><circle class="b" cx="50" cy="50" r="42" pathLength="100"/><circle class="a" cx="50" cy="50" r="42" pathLength="100"/></svg>
+            <span class="kanji" aria-hidden="true">忍</span>
+          </div>
+          <h1 class="rv" style="--i:1">Le Parchemin Secret</h1>
+          <p class="rv" style="--i:2">Réservé à ceux qui savent regarder</p>
+        </header>
+        <div class="rule rv" style="--i:3"></div>
+
+        <section class="rv" style="--i:4">
+          <h2><span class="k">壱</span> Présentation</h2>
+          <p>Voici ton espace pour te présenter. Remplace ce texte par ta propre histoire : qui tu es, ce que tu fais et ce qui te motive. Le parchemin est fait pour être lu lentement, comme un message transmis de maître à élève.</p>
+        </section>
+
+        <section class="rv" style="--i:5">
+          <h2><span class="k">弐</span> Techniques</h2>
+          <ul class="skills">
+            <li>HTML / CSS <span class="rank s">S</span></li>
+            <li>JavaScript <span class="rank">A</span></li>
+            <li>React <span class="rank">B</span></li>
+            <li>PHP <span class="rank">B</span></li>
+            <li>Windows Server <span class="rank">C</span></li>
+            <li>Nouvelle technique <span class="rank">D</span></li>
+          </ul>
+        </section>
+
+        <section class="missions rv" style="--i:6">
+          <h2><span class="k">参</span> Missions</h2>
+          <article>
+            <h3>Mission 1 — Nom du projet</h3>
+            <small>Rang B · 2026</small>
+            <p>Décris ici le projet, ta contribution et les technologies utilisées.</p>
+          </article>
+          <article>
+            <h3>Mission 2 — Nom du projet</h3>
+            <small>Rang C · 2026</small>
+            <p>Un autre projet dont tu es fier.</p>
+          </article>
+        </section>
+
+        <section class="contact rv" style="--i:7">
+          <h2><span class="k">肆</span> Contact</h2>
+          <p>Envoie un message : <a href="mailto:ton@email.be">ton@email.be</a></p>
+        </section>
+
+        <div class="stamp rv" style="--i:8" aria-hidden="true"></div>
+        <button class="close-btn rv" style="--i:9" id="closeBtn">Rouler le parchemin</button>
+      </div>
+    </div>
+
+    <div class="roller bottom"></div>
+
+    <div class="tail t1" aria-hidden="true"></div>
+    <div class="tail t2" aria-hidden="true"></div>
+    <div class="cord" aria-hidden="true"></div>
+    <button class="seal" id="seal" aria-label="Briser le sceau et ouvrir le parchemin"></button>
+  </div>
+ </div>
+</main>
+
+<div id="lock" role="dialog" aria-modal="true" aria-label="Dessine le sceau puis infuse ton chakra pour ouvrir le parchemin">
+  <canvas id="chakra" aria-hidden="true"></canvas>
+  <div class="lock-box" id="lockBox">
+    <h2>Dessine le sceau</h2>
+    <div class="seal-wrap">
+      <div id="guide" aria-hidden="true"></div>
+      <div id="guide2" aria-hidden="true"></div>
+      <canvas id="ink"></canvas>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="barfill"></i></div>
+    <p id="lockMsg" aria-live="polite">Suis le tracé avec la souris (ou le doigt).</p>
+    <div class="lock-actions">
+      <button type="button" id="clearBtn">Effacer</button>
+      <button type="button" id="cancelBtn">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="sparks" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
+<p id="hint">Clique pour briser le sceau</p>
+
+<script src="js/script.js"></script>
+</body>
+</html>
