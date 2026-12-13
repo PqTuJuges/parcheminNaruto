@@ -6,138 +6,76 @@
   let burst = () => {};   // étincelles à l'ouverture (défini plus bas)
 
   /* ======================= MUSIQUE ======================= */
-  const sound = { el:null, ctx:null, master:null, muted:false };
+  const sound = { muted:false, rain:null, rainStopped:false, letter:null };
 
-  async function startMusic(){
-    if (audioStarted) return;
+  function startMusic(){            // affiche le bouton ♪ et masque l'indice au premier clic
     audioStarted = true;
     document.body.classList.add('started');
-    // Le contexte audio est créé dans le geste utilisateur (obligatoire sur Safari/iOS)
-    const AC = window.AudioContext || window.webkitAudioContext;
-    try { sound.ctx = new AC(); sound.ctx.resume(); } catch(e){}
-
-    // 1) Ta propre musique : dépose "ost.mp3" à côté de index.html
-    const el = new Audio('ost.mp3');
-    el.loop = true; el.volume = .55;
-    try {
-      await el.play();
-      sound.el = el;
-    } catch(e){
-      // 2) Sinon : petite ambiance synthétisée (créée par le code, sans fichier)
-      if (sound.ctx) startSynth(sound.ctx);
-    }
-  }
-
-  function startSynth(ac){
-    const out = ac.createGain();
-    out.gain.value = 0;
-    out.gain.linearRampToValueAtTime(.6, ac.currentTime + 3);
-    out.connect(ac.destination);
-    sound.master = out;
-
-    // écho
-    const dl = ac.createDelay(1); dl.delayTime.value = .42;
-    const fb = ac.createGain(); fb.gain.value = .4;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
-    dl.connect(fb); fb.connect(lp); lp.connect(dl);
-    const wet = ac.createGain(); wet.gain.value = .5; dl.connect(wet); wet.connect(out);
-    const bus = ac.createGain(); bus.connect(out); bus.connect(dl);
-
-    // bourdon grave
-    [73.42, 110].forEach(f => {
-      const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
-      const flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 380;
-      const g = ac.createGain(); g.gain.value = .07;
-      o.connect(flt); flt.connect(g); g.connect(bus); o.start();
-    });
-
-    // bruit (souffle / attaque du tambour)
-    const nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-    const nd = nbuf.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2-1;
-
-    function taiko(t, vel){
-      const o = ac.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(150, t);
-      o.frequency.exponentialRampToValueAtTime(46, t + .28);
-      const g = ac.createGain();
-      g.gain.setValueAtTime(.001, t);
-      g.gain.linearRampToValueAtTime(.95*vel, t + .008);
-      g.gain.exponentialRampToValueAtTime(.001, t + .85);
-      o.connect(g); g.connect(bus); o.start(t); o.stop(t + .9);
-      const n = ac.createBufferSource(); n.buffer = nbuf;
-      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
-      const ng = ac.createGain();
-      ng.gain.setValueAtTime(.35*vel, t); ng.gain.exponentialRampToValueAtTime(.001, t + .09);
-      n.connect(f); f.connect(ng); ng.connect(bus); n.start(t); n.stop(t + .12);
-    }
-
-    function flute(t, freq, dur){
-      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = freq;
-      const o2 = ac.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq*2;
-      const lfo = ac.createOscillator(); lfo.frequency.value = 5.2;
-      const lg = ac.createGain(); lg.gain.value = freq*.008;
-      lfo.connect(lg); lg.connect(o.frequency);
-      const g = ac.createGain(), g2 = ac.createGain(); g2.gain.value = .06;
-      g.gain.setValueAtTime(.0001, t);
-      g.gain.linearRampToValueAtTime(.2, t + .16);
-      g.gain.setValueAtTime(.2, t + dur*.7);
-      g.gain.linearRampToValueAtTime(.0001, t + dur);
-      // souffle
-      const n = ac.createBufferSource(); n.buffer = nbuf; n.loop = true;
-      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq*2; bp.Q.value = 6;
-      const ng = ac.createGain(); ng.gain.value = .5;
-      o.connect(g); o2.connect(g2); g2.connect(g);
-      n.connect(bp); bp.connect(ng); ng.connect(g);
-      g.connect(bus);
-      [o,o2,lfo,n].forEach(x => { x.start(t); x.stop(t + dur + .1); });
-    }
-
-    // gamme japonaise (Hirajoshi en ré)
-    const scale = [293.66, 329.63, 349.23, 440.00, 466.16];
-    const beat = .78;
-    let idx = 2, bar = 0, next = ac.currentTime + .3;
-
-    function scheduleBar(t){
-      taiko(t, 1);
-      taiko(t + beat*2, .55);
-      if (bar % 2) taiko(t + beat*3, .4);
-      if (bar % 4 === 3) { taiko(t + beat*3.5, .5); taiko(t + beat*3.75, .6); }
-      let tt = t + beat*(Math.random() < .5 ? 0 : .5);
-      while (tt < t + beat*3.4){
-        if (Math.random() < .25){ tt += beat*.75; continue; }
-        idx = Math.max(0, Math.min(scale.length-1, idx + Math.floor(Math.random()*5) - 2));
-        const f = scale[idx] * (Math.random() < .3 ? 2 : 1);
-        const d = beat * (1 + Math.random()*1.4);
-        flute(tt, f, d);
-        tt += d;
-      }
-      bar++;
-    }
-    setInterval(() => {
-      if (ac.state === 'closed') return;
-      while (next < ac.currentTime + 2){ scheduleBar(next); next += beat*4; }
-    }, 400);
   }
 
   function setMuted(m){
     sound.muted = m;
-    if (sound.el) sound.el.muted = m;
-    if (sound.master && sound.ctx) sound.master.gain.setTargetAtTime(m ? 0 : .6, sound.ctx.currentTime, .15);
+    if (sound.letter) sound.letter.muted = m;
+    if (sound.rain) sound.rain.muted = m;
     muteBtn.textContent = m ? '✕' : '♪';
     muteBtn.style.opacity = m ? .6 : 1;
   }
   muteBtn.addEventListener('click', e => { e.stopPropagation(); setMuted(!sound.muted); });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden){ sound.el && sound.el.pause(); sound.ctx && sound.ctx.suspend(); }
-    else if (audioStarted){ sound.el && sound.el.play().catch(()=>{}); sound.ctx && sound.ctx.resume(); }
+    if (document.hidden){ sound.letter && sound.letter.pause(); sound.rain && sound.rain.pause(); }
+    else {
+      sound.letter && sound.letter.play().catch(()=>{});
+      sound.rain && !sound.rainStopped && sound.rain.play().catch(()=>{});
+    }
   });
+
+  /* Pluie : démarre dès l'arrivée sur la page (ou au 1er geste si le navigateur bloque), jusqu'au déverrouillage */
+  function startRain(){
+    if (sound.rainStopped) return;
+    if (!sound.rain){
+      sound.rain = new Audio('audio/pluie.m4a');
+      sound.rain.loop = true; sound.rain.volume = .6; sound.rain.muted = sound.muted;
+    }
+    sound.rain.play().then(() => {
+      ['pointerdown','keydown','touchstart'].forEach(ev => removeEventListener(ev, startRain));
+    }).catch(() => {});
+  }
+  function stopRain(){
+    if (sound.rainStopped) return;
+    sound.rainStopped = true;
+    const r = sound.rain; if (!r) return;
+    ['pointerdown','keydown','touchstart'].forEach(ev => removeEventListener(ev, startRain));
+    const iv = setInterval(() => {
+      r.volume = Math.max(0, r.volume - .03);
+      if (r.volume <= 0){ clearInterval(iv); r.pause(); }
+    }, 60);
+  }
+  startRain();                                               // essai immédiat
+  ['pointerdown','keydown','touchstart'].forEach(ev => addEventListener(ev, startRain));  // sinon au premier geste
+
+  /* Musique de la lettre : démarre quand le parchemin s'ouvre, l'ambiance s'efface en fondu */
+  function playLetterMusic(){
+    if (sound.letter) return;
+    const a = new Audio('audio/lettre.mp3');
+    a.loop = true; a.volume = 0; a.muted = sound.muted;
+    a.play().then(() => {
+      sound.letter = a;
+      let t = 0;
+      const iv = setInterval(() => {
+        t += 1/40;
+        a.volume = Math.min(.7, t * .7);
+        if (t >= 1) clearInterval(iv);
+      }, 75);
+    }).catch(() => {});      // fichier absent : on garde l'ambiance
+  }
 
   /* ======================= OUVERTURE ======================= */
   function openScroll(){
     if (scroll.classList.contains('open') || scroll.classList.contains('breaking')) return;
     startMusic();                       // dans le clic => autorisé par le navigateur
+    stopRain();                         // la pluie s'arrête : le sceau est brisé
+    playLetterMusic();
     document.body.classList.add('opened');
     scroll.classList.add('breaking');   // le sceau se brise
     const sr = document.getElementById('seal').getBoundingClientRect();
@@ -371,9 +309,9 @@
   });
   function resize(){
     W = cv.width = sv.width = innerWidth; H = cv.height = sv.height = innerHeight;
-    stars = Array.from({ length: Math.round(W * H / 8000) }, () => ({ x: R(0, W), y: R(0, H * .6), r: R(.4, 1.4), ph: R(0, 6.3), sp: R(.6, 2) }));
+    stars = [];   // les étoiles sont déjà dans l'image de fond
     if (!still){
-      leaves = Array.from({ length: Math.min(34, Math.round(W / 42)) }, () => newLeaf(true));
+      leaves = [];   // pas de feuilles : ambiance nuit bleue
       flies = Array.from({ length: 24 }, () => ({ x: R(0, W), y: R(H * .5, H), ph: R(0, 6.3), sp: R(.3, .8) }));
     }
   }
@@ -400,7 +338,7 @@
     cx.clearRect(0, 0, W, H);
     for (const s of stars){
       const a = .3 + .45 * (Math.sin(t * s.sp + s.ph) * .5 + .5);
-      cx.fillStyle = `rgba(255,246,222,${a})`; cx.fillRect(s.x, s.y, s.r, s.r);
+      cx.fillStyle = `rgba(228,238,255,${a})`; cx.fillRect(s.x, s.y, s.r, s.r);
     }
     for (const l of leaves){
       l.y += l.vy; l.x += l.vx + Math.sin(t * 1.3 + l.ph) * .6; l.rot += l.vr;
@@ -417,7 +355,7 @@
       if (f.x < -20) f.x = W + 20; if (f.x > W + 20) f.x = -20; if (f.y < H * .4) f.y = H; if (f.y > H + 10) f.y = H * .45;
       const a = .35 + .65 * Math.max(0, Math.sin(t * 2 + f.ph));
       const g = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 9);
-      g.addColorStop(0, `rgba(255,240,150,${a})`); g.addColorStop(1, 'rgba(255,220,90,0)');
+      g.addColorStop(0, `rgba(200,228,255,${a})`); g.addColorStop(1, 'rgba(120,170,255,0)');
       cx.fillStyle = g; cx.beginPath(); cx.arc(f.x, f.y, 9, 0, 6.283); cx.fill();
     }
     cx.globalCompositeOperation = 'source-over';
@@ -437,4 +375,28 @@
     }
     requestAnimationFrame(loop);
   })();
+})();
+
+/* ======================= ÉCRITURE D'ENFANT : chaque mot bouge un peu ======================= */
+(() => {
+  let seed = 20261213;                       // hasard « figé » : le texte est identique à chaque visite
+  const rnd = (a, b) => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (b - a);
+  };
+  document.querySelectorAll('.letter p').forEach(p => {
+    const text = p.textContent.trim();
+    p.textContent = '';
+    text.split(/\s+/).forEach((word, i, all) => {
+      const s = document.createElement('span');
+      s.className = 'w'; s.textContent = word;
+      s.style.setProperty('--r', rnd(-2.4, 2.4).toFixed(2) + 'deg');
+      s.style.setProperty('--y', rnd(-2.2, 2.2).toFixed(1) + 'px');
+      s.style.setProperty('--s', rnd(.96, 1.06).toFixed(3));
+      p.appendChild(s);
+      if (i < all.length - 1) p.appendChild(document.createTextNode(' '));
+    });
+  });
 })();

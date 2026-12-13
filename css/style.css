@@ -14,36 +14,21 @@ body{
   --k:1;
   font-family:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',Georgia,serif;
   color:var(--ink);overflow:hidden;
-  background:linear-gradient(180deg,#04030a 0%,#0d0922 34%,#26143d 62%,#613049 84%,#b9643e 100%);
+  background:#030a1c;
 }
 body.opened{--k:.35}
 
 /* ================= DÉCOR ================= */
 #scene,#scene *{pointer-events:none}
-#moon{
-  position:fixed;top:7vh;left:70%;width:min(24vmin,220px);aspect-ratio:1;border-radius:50%;z-index:0;
-  background:radial-gradient(circle at 36% 34%,#fffbe6 0%,#f6e9bd 45%,#d8c590 100%);
-  box-shadow:0 0 60px 20px rgba(255,236,170,.22),0 0 200px 80px rgba(255,214,140,.12);
-  transform:translate(calc(var(--mx)*-6px),calc(var(--my)*-4px));
+#bg{
+  position:fixed;inset:-3vmax;z-index:0;
+  background:#030a1c url(../images/fond.jpg) 55% center/cover no-repeat;
+  transform:translate(calc(var(--mx) * -10px),calc(var(--my) * -6px)) scale(1.04);
+  animation:bgbreath 40s ease-in-out infinite alternate;
 }
-#moon::after{content:"";position:absolute;inset:0;border-radius:50%;
-  background:
-    radial-gradient(circle at 62% 58%,rgba(170,150,100,.35) 0 9%,transparent 10%),
-    radial-gradient(circle at 30% 68%,rgba(170,150,100,.28) 0 6%,transparent 7%),
-    radial-gradient(circle at 55% 25%,rgba(170,150,100,.25) 0 5%,transparent 6%)}
-.cloud{position:fixed;height:7vh;border-radius:50%;background:rgba(48,30,84,.6);filter:blur(14px);z-index:0;animation:drift linear infinite}
-.cloud.c1{top:11vh;width:46vw;animation-duration:110s;left:-50vw}
-.cloud.c2{top:19vh;width:34vw;animation-duration:150s;animation-delay:-60s;left:-50vw;opacity:.8}
-@keyframes drift{to{transform:translateX(170vw)}}
-.mtn{position:fixed;left:-6vw;width:112vw;z-index:0;display:block}
-.mtn.m1{bottom:0;height:50vh;--par:7px}
-.mtn.m2{bottom:0;height:40vh;--par:15px}
-.mtn.m3{bottom:0;height:27vh;--par:26px}
-.mtn{transform:translateX(calc(var(--mx)*var(--par)*-1))}
-.fog{position:fixed;left:-20vw;width:70vw;height:14vh;border-radius:50%;background:rgba(210,170,190,.16);filter:blur(22px);z-index:0;animation:fogmove 40s ease-in-out infinite alternate}
-.fog.f1{bottom:20vh}
-.fog.f2{bottom:9vh;left:40vw;animation-duration:55s;animation-direction:alternate-reverse}
-@keyframes fogmove{from{transform:translateX(-6vw)}to{transform:translateX(18vw)}}
+/* léger voile sombre sur les bords pour garder le parchemin bien lisible */
+#bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 40%,rgba(2,6,18,.55) 100%)}
+@keyframes bgbreath{from{filter:brightness(.95)}to{filter:brightness(1.08)}}
 #fx,#sparks{position:fixed;inset:0;pointer-events:none}
 #fx{z-index:1}
 #sparks{z-index:8}
@@ -60,7 +45,7 @@ body.flash #flash{animation:flash .9s ease-out}
   transition:transform .25s ease-out;
 }
 #tilt::before{content:"";position:absolute;inset:-60% -14%;z-index:-1;
-  background:radial-gradient(ellipse at center,rgba(255,206,130,.26),rgba(255,160,90,.08) 45%,transparent 68%);
+  background:radial-gradient(ellipse at center,rgba(150,190,255,.24),rgba(90,140,255,.08) 45%,transparent 68%);
   animation:aura 5s ease-in-out infinite}
 @keyframes aura{0%,100%{opacity:.7;transform:scale(.97)}50%{opacity:1;transform:scale(1.04)}}
 body.opened #tilt::before{opacity:.5;animation:none}
@@ -212,7 +197,7 @@ body.started #mute{display:grid;place-items:center}
 
 /* ================= VERROU ================= */
 #lock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;
-  background:radial-gradient(ellipse at 50% 42%,rgba(62,28,74,.93),rgba(4,3,10,.97));backdrop-filter:blur(6px);
+  background:radial-gradient(ellipse at 50% 42%,rgba(10,34,82,.74),rgba(2,7,22,.92));backdrop-filter:blur(5px);
   opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s}
 #lock.show{opacity:1;visibility:visible}
 .lock-box{--seal:min(70vw,48vh,400px);display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;color:#ecd9a8}
@@ -256,6 +241,21 @@ body.started #mute{display:grid;place-items:center}
 #lock.phase2 .bar i{background:linear-gradient(90deg,#2f7fd0,#b5f4ff);transition:width .08s}
 #lock.phase2.solved .seal-wrap{filter:drop-shadow(0 0 54px rgba(160,236,255,1))}
 #lock.phase2.solved #guide2{opacity:1}
+
+/* --- brioche (remplace le kanji) --- */
+.hero{width:auto;height:auto;margin:0 auto 6px;display:block}
+.brioche{display:block;margin:0 auto;width:clamp(150px,30vw,210px);height:auto;animation:bob 4.5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1.2deg)}}
+
+/* --- lettre sur le parchemin : écriture d'enfant --- */
+.letter{margin-top:20px;font-family:'Schoolbell','Indie Flower','Comic Sans MS','Comic Relief','Chalkboard SE',cursive;color:#2a2340}
+.letter p{margin:0 0 1em;text-indent:1.4em;text-align:left;hyphens:none;line-height:1.75;font-size:clamp(18px,2.9vw,22px);letter-spacing:.015em;word-spacing:.08em}
+.letter .salut{text-indent:0;font-size:clamp(26px,4.4vw,34px);margin-bottom:.7em;transform-origin:left center}
+.letter .adieu{text-indent:0;text-align:right;margin-top:1.4em;margin-bottom:.3em;font-size:clamp(22px,3.4vw,28px)}
+.letter .sign{text-indent:0;text-align:right;color:var(--red);font-size:clamp(20px,3.1vw,26px)}
+/* chaque mot est un peu de travers, comme écrit à la main */
+.letter .w{display:inline-block;text-indent:0;transform:rotate(var(--r,0deg)) translateY(var(--y,0px)) scale(var(--s,1))}
+.close-btn{font-family:'Schoolbell','Indie Flower','Comic Sans MS','Comic Relief',cursive;font-size:1.1em;letter-spacing:.06em}
 
 @media (max-width:640px){.side{display:none}}
 @media (prefers-reduced-motion:reduce){
