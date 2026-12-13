@@ -216,7 +216,7 @@ body.started #mute{display:grid;place-items:center}
   opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s}
 #lock.show{opacity:1;visibility:visible}
 .lock-box{--seal:min(70vw,48vh,400px);display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;color:#ecd9a8}
-.lock-box h2{display:block;font-family:'Zen Antique','Shippori Mincho',serif;font-size:clamp(18px,3.8vw,26px);letter-spacing:.2em;text-transform:uppercase;color:#ecd9a8;margin:0}
+.lock-box h2{display:block;max-width:min(88vw,520px);font-family:'Zen Antique','Shippori Mincho',serif;font-size:clamp(16px,3.3vw,22px);line-height:1.55;letter-spacing:.08em;color:#ecd9a8;margin:0}
 .lock-box h2::after{display:none}
 #lockMsg{min-height:1.6em;font-size:clamp(14px,2.6vw,16px);font-style:italic;opacity:.85}
 .seal-wrap{position:relative;width:var(--seal);height:var(--seal);margin:10px 0}

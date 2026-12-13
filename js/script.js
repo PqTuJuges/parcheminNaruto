@@ -200,7 +200,7 @@
     covered = pts.map(() => false); drawn = near = len = 0; last = null; solved = false;
     lock.classList.remove('solved', 'phase2');
     phase = 1; charge = 0; finished = false; lastMove = null;
-    wrap.style.setProperty('--c', 0); lockTitle.textContent = 'Dessine le sceau';
+    wrap.style.setProperty('--c', 0); lockTitle.textContent = 'Kokôro a déposé un sceau de verrouillage sur le parchemin.';
     lockMsg.textContent = msg || 'Suis le tracé avec la souris (ou le doigt).';
     updateBar();
   }
